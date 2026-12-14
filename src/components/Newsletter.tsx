@@ -55,7 +55,7 @@ export default function Newsletter() {
         </form>
         {status === "success" && (
           <p className="mt-4 text-green-400 text-sm">
-            You&apos;re in! Check your inbox for a welcome message.
+            You&apos;re on the list. We&apos;ll email you when something new drops.
           </p>
         )}
         {status === "error" && (

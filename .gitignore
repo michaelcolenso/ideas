@@ -8,3 +8,6 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 .vercel
+
+# Local newsletter fallback storage (contains subscriber emails)
+subscribers.json

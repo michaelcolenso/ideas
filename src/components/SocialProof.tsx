@@ -1,9 +1,4 @@
-const stats = [
-  { value: "2,400+", label: "Happy customers" },
-  { value: "$0", label: "Platform fees" },
-  { value: "< 60s", label: "Delivery time" },
-  { value: "100%", label: "Source code included" },
-];
+import { stats } from "@/lib/config";
 
 export default function SocialProof() {
   return (

@@ -28,7 +28,7 @@ export default function Footer() {
               GitHub
             </a>
           )}
-          <a href="mailto:hello@example.com" className="hover:text-gray-900 transition">
+          <a href={`mailto:${store.supportEmail}`} className="hover:text-gray-900 transition">
             Contact
           </a>
         </div>

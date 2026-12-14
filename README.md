@@ -10,8 +10,9 @@ A zero-fee, conversion-optimized storefront for selling digital products. Built 
 - **Product catalog** — Add products by editing a single config file
 - **Landing page** — Conversion-optimized with social proof, CTAs, and newsletter capture
 - **Product detail pages** — Auto-generated for each product with buy buttons
-- **Webhook handling** — Receive real-time payment notifications for fulfillment
-- **Email capture** — Built-in newsletter signup with file-based storage (swap for any email service)
+- **Automatic delivery** — The success page verifies the payment with Stripe and shows the download link. With Resend configured, buyers also get it by email
+- **Refund-aware** — Download links stop working on the order page once a charge is refunded
+- **Email capture** — Newsletter signup that saves to a Resend audience (or a local JSON file in development)
 - **SEO ready** — Open Graph, Twitter cards, and semantic HTML out of the box
 - **Mobile-first** — Fully responsive design that looks great on every device
 - **Type-safe** — Full TypeScript coverage
@@ -37,13 +38,16 @@ npm install
 cp .env.example .env.local
 ```
 
-4. Fill in your keys:
+4. Fill in your keys. At minimum:
 
 ```
 STRIPE_SECRET_KEY=sk_test_...
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
 NEXT_PUBLIC_BASE_URL=http://localhost:3000
+DOWNLOAD_URL_STARTER_KIT=https://...   # one per product: what buyers get
 ```
+
+`.env.example` documents every variable, including the optional Stripe Price IDs and Resend email settings.
 
 ### 3. Customize your products
 
@@ -71,6 +75,23 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) and you'll see your storefront.
 
+To test webhooks locally, install the [Stripe CLI](https://stripe.com/docs/stripe-cli) and run:
+
+```bash
+stripe listen --forward-to localhost:3000/api/webhook
+```
+
+Put the `whsec_...` value it prints in `STRIPE_WEBHOOK_SECRET`. Buy with test card `4242 4242 4242 4242`.
+
+Checks (CI runs all four on every push and PR):
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
 ### 5. Deploy to Vercel (free)
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new)
@@ -84,7 +105,7 @@ Open [http://localhost:3000](http://localhost:3000) and you'll see your storefro
 
 1. In Stripe Dashboard, go to Developers → Webhooks
 2. Add endpoint: `https://yourdomain.com/api/webhook`
-3. Select events: `checkout.session.completed`, `charge.refunded`
+3. Select events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`
 4. Copy the webhook signing secret to your `STRIPE_WEBHOOK_SECRET` env var
 
 ## Project Structure
@@ -113,25 +134,28 @@ src/
 │   └── Footer.tsx                  # Site footer
 └── lib/
     ├── config.ts                   # Store config + product catalog
-    └── stripe.ts                   # Stripe client initialization
+    ├── commerce.ts                 # Pure checkout/fulfillment helpers (unit tested)
+    ├── email.ts                    # Resend email + audience client
+    └── stripe.ts                   # Lazy Stripe client
 ```
 
 ## Fulfillment
 
-After a successful payment, the webhook at `/api/webhook` fires. This is where you deliver your product. Common approaches:
+Delivery works out of the box:
 
-- **Email delivery**: Send a download link via [Resend](https://resend.com), SendGrid, or AWS SES
-- **Private repo access**: Use the GitHub API to invite the buyer as a collaborator
-- **License key**: Generate and email a unique license key
-- **Membership**: Add the user to a database and gate content
+1. **Success page.** `/success?session_id=...` gets the Checkout Session from Stripe. If it's paid and not refunded, the page shows the product's download link. That URL is the buyer's permanent order link.
+2. **Email (optional).** Set `RESEND_API_KEY` and `EMAIL_FROM` (on a domain you've verified in Resend). The webhook then emails the buyer the download link and their order page. If sending fails, the webhook returns 500, so Stripe retries.
 
-The webhook logs every sale to the console. In production, replace the TODO section with your delivery logic.
+Set each product's `DOWNLOAD_URL_*` env var to wherever the file lives: a signed or unlisted storage URL, a private repo invite page, a Notion share link, and so on. These links are server-only and never appear in the browser bundle. Anyone who has the link can download, so use expiring or signed URLs if that matters to you.
+
+To deliver something else (license keys, repo access, memberships), extend `deliver()` in `src/app/api/webhook/route.ts`.
 
 ## Customization
 
 | What | Where |
 |------|-------|
-| Store name, tagline, description | `src/lib/config.ts` → `store` object |
+| Store name, tagline, description, support email | `src/lib/config.ts` → `store` object |
+| Landing page stats bar | `src/lib/config.ts` → `stats` |
 | Products and pricing | `src/lib/config.ts` → `products` array |
 | Colors and fonts | `tailwind.config.js` |
 | Landing page layout | `src/app/page.tsx` |

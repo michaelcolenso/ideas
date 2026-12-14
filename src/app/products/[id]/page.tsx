@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { products, getProduct, formatPrice } from "@/lib/config";
 import Header from "@/components/Header";
@@ -17,12 +18,12 @@ export default function ProductPage({ params }: { params: { id: string } }) {
       <Header />
       <main className="pt-28 pb-20 px-6">
         <div className="max-w-4xl mx-auto">
-          <a
+          <Link
             href="/"
             className="text-sm text-gray-500 hover:text-gray-900 transition mb-8 inline-block"
           >
             &larr; Back to all products
-          </a>
+          </Link>
           <div className="grid md:grid-cols-5 gap-12">
             <div className="md:col-span-3">
               <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">
