@@ -1,22 +1,44 @@
-# ideas — Digital Product Storefront
+# Your own Gumroad, live in 5 minutes
 
-A zero-fee, conversion-optimized storefront for selling digital products. Built with Next.js 14, TypeScript, Tailwind CSS, and Stripe. Deploy to Vercel in under 5 minutes and start accepting payments immediately.
+A storefront for digital products that you own: your domain, your Stripe account, your customer list. Buyers pay through Stripe Checkout and get their download as soon as they've paid. You can change any part of it, because it's a plain Next.js codebase.
 
-**Why this exists:** Platforms like Gumroad take 10%. Shopify charges monthly fees. This storefront costs $0 to run on Vercel's free tier — you only pay Stripe's standard 2.9% + 30¢ per transaction. On $10,000 in sales, that's ~$7,000 more in your pocket compared to Gumroad.
+Built with Next.js 14, TypeScript, Tailwind CSS and Stripe. Runs on Vercel's free tier.
+
+## Why own your store
+
+- **Your customers are yours.** Every buyer is in *your* Stripe account and every subscriber is on *your* list. No marketplace sits between you and the people who pay you, or can change the terms later.
+- **Change anything.** Design, checkout, delivery: it's your code. Swap download links for GitHub repo invites or license keys, add bundles, restyle it to match your brand.
+- **Delivery works on day one.** After paying, the buyer lands on an order page with their download, and gets an email too if you turn it on. Refunds cut off access automatically.
+- **No platform cut.** You pay Stripe's processing fee and nothing else. On $10,000 in sales that's about $700 more in your pocket than a 10% platform fee.
+
+## Is it right for you?
+
+| | This storefront | Gumroad, Lemon Squeezy and similar |
+|---|---|---|
+| Fees per sale | Stripe processing only (2.9% + 30¢ in the US) | Roughly 5–10% plus a per-sale fee, all-in (check current pricing) |
+| Customer data | Yours, in your Stripe account | Theirs, shared with you |
+| Customization | Anything; it's your code | Themes and settings |
+| Sales tax / VAT | Calculated and collected with optional [Stripe Tax](#sales-tax-and-vat). **You** register, file and pay | The platform is merchant of record and handles it |
+| Setup | Deploy to Vercel, add env vars | Sign up |
+
+**Good fit:** developers and technical creators selling code, templates, prompts or other files, who are comfortable deploying to Vercel.
+
+**Not a fit:** if you don't want to deal with sales tax at all, a merchant-of-record platform is worth its fee.
 
 ## Features
 
-- **Stripe Checkout** — Secure, PCI-compliant payments with one-time purchases
-- **Product catalog** — Add products by editing a single config file
-- **Landing page** — Conversion-optimized with social proof, CTAs, and newsletter capture
-- **Product detail pages** — Auto-generated for each product with buy buttons
-- **Automatic delivery** — The success page verifies the payment with Stripe and shows the download link. With Resend configured, buyers also get it by email
-- **Refund-aware** — Download links stop working on the order page once a charge is refunded
-- **Email capture** — Newsletter signup that saves to a Resend audience (or a local JSON file in development)
-- **SEO ready** — Open Graph, Twitter cards, and semantic HTML out of the box
-- **Mobile-first** — Fully responsive design that looks great on every device
-- **Type-safe** — Full TypeScript coverage
-- **Fast** — Static generation where possible, edge-ready API routes
+- **Stripe Checkout:** secure, PCI-compliant one-time payments
+- **Discount codes:** a promotion-code field at checkout. Create codes in the Stripe Dashboard
+- **Sales tax and VAT:** optional Stripe Tax calculates and collects the right tax per buyer
+- **Instant delivery:** the order page checks the payment with Stripe and shows the download; optional email delivery through Resend
+- **Refund-aware:** downloads stop working on the order page once a charge is refunded
+- **Product catalog in one file:** add products by editing `src/lib/config.ts`
+- **Landing page:** hero, stats, product grid and newsletter signup, all driven by config
+- **Email capture:** newsletter signups go to a Resend audience (or a local JSON file in development)
+- **SEO ready:** Open Graph and Twitter cards, statically generated product pages
+- **Tested:** unit and webhook tests, plus CI that runs lint, typecheck, tests and build
+
+> The products in `src/lib/config.ts` are **samples** that show the format. Replace them with your own, and make sure every claim on the page is true for what you sell.
 
 ## Quick Start
 
@@ -150,11 +172,26 @@ Set each product's `DOWNLOAD_URL_*` env var to wherever the file lives: a signed
 
 To deliver something else (license keys, repo access, memberships), extend `deliver()` in `src/app/api/webhook/route.ts`.
 
+## Discount codes
+
+The checkout shows an "Add promotion code" field (turn it off with `allowPromotionCodes` in `src/lib/config.ts`). Create codes in the Stripe Dashboard under **Products → Coupons**, for example `LAUNCH20` for 20% off during launch week.
+
+## Sales tax and VAT
+
+Selling digital products can make you liable for sales tax in US states and VAT in the EU and UK, depending on where your buyers are and how much you sell there. Stripe Tax calculates and collects it at checkout:
+
+1. In the Stripe Dashboard, activate **Stripe Tax** and set your origin address.
+2. Add the jurisdictions where you're registered.
+3. Set `STRIPE_AUTOMATIC_TAX=true`. Set `STRIPE_TAX_BEHAVIOR=inclusive` if your config prices already include tax.
+
+Stripe charges a fee per transaction for Stripe Tax. It **collects** tax but doesn't file or pay it for you; you (or a service such as Stripe's filing partners) still do that. If you'd rather not handle tax at all, a merchant-of-record platform is the better choice. This isn't tax advice.
+
 ## Customization
 
 | What | Where |
 |------|-------|
-| Store name, tagline, description, support email | `src/lib/config.ts` → `store` object |
+| Store name, tagline, description, support email, discount codes | `src/lib/config.ts` → `store` object |
+| Hero headline, badge, bullets | `src/lib/config.ts` → `hero` |
 | Landing page stats bar | `src/lib/config.ts` → `stats` |
 | Products and pricing | `src/lib/config.ts` → `products` array |
 | Colors and fonts | `tailwind.config.js` |

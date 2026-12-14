@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildCheckoutParams,
   buildDeliveryEmail,
+  checkoutOptionsFromEnv,
   buildLineItem,
   normalizeEmail,
   purchaseStatus,
@@ -101,5 +103,58 @@ describe("buildDeliveryEmail", () => {
   it("falls back to the order page when no download URL is set", () => {
     const msg = buildDeliveryEmail(product, null, "https://shop/success?session_id=cs_1");
     expect(msg.text).toContain("Download: https://shop/success?session_id=cs_1");
+  });
+});
+
+describe("checkoutOptionsFromEnv", () => {
+  it("leaves Stripe Tax off unless explicitly enabled", () => {
+    expect(checkoutOptionsFromEnv({}, true)).toEqual({
+      allowPromotionCodes: true,
+      automaticTax: false,
+      taxBehavior: "exclusive",
+    });
+    expect(checkoutOptionsFromEnv({ STRIPE_AUTOMATIC_TAX: "1" }, false).automaticTax).toBe(false);
+  });
+  it("reads tax settings", () => {
+    const opts = checkoutOptionsFromEnv(
+      { STRIPE_AUTOMATIC_TAX: "true", STRIPE_TAX_BEHAVIOR: "inclusive" },
+      false
+    );
+    expect(opts).toEqual({ allowPromotionCodes: false, automaticTax: true, taxBehavior: "inclusive" });
+  });
+});
+
+describe("buildCheckoutParams", () => {
+  const off = { allowPromotionCodes: false, automaticTax: false, taxBehavior: "exclusive" as const };
+
+  it("builds a payment session with redirects and product metadata", () => {
+    const p = buildCheckoutParams(product, "https://shop", off);
+    expect(p.mode).toBe("payment");
+    expect(p.success_url).toBe("https://shop/success?session_id={CHECKOUT_SESSION_ID}");
+    expect(p.cancel_url).toBe("https://shop/products/kit");
+    expect(p.metadata).toEqual({ productId: "kit" });
+    expect(p.allow_promotion_codes).toBeUndefined();
+    expect(p.automatic_tax).toBeUndefined();
+    expect(p.line_items?.[0].price_data?.tax_behavior).toBeUndefined();
+  });
+
+  it("enables promotion codes", () => {
+    const p = buildCheckoutParams(product, "https://shop", { ...off, allowPromotionCodes: true });
+    expect(p.allow_promotion_codes).toBe(true);
+  });
+
+  it("enables Stripe Tax and sets tax behavior on ad-hoc prices", () => {
+    const p = buildCheckoutParams(product, "https://shop", { ...off, automaticTax: true });
+    expect(p.automatic_tax).toEqual({ enabled: true });
+    expect(p.line_items?.[0].price_data?.tax_behavior).toBe("exclusive");
+  });
+
+  it("leaves Dashboard Prices untouched under Stripe Tax", () => {
+    const p = buildCheckoutParams(
+      { ...product, stripePriceId: "price_1" },
+      "https://shop",
+      { ...off, automaticTax: true }
+    );
+    expect(p.line_items?.[0]).toEqual({ price: "price_1", quantity: 1 });
   });
 });

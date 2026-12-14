@@ -9,10 +9,23 @@ export const store = {
     "Curated collection of templates, tools, and resources built by makers who ship.",
   url: process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000",
   supportEmail: "hello@example.com", // shown in the footer and on the success page
+  // Show a promotion-code field at checkout. Create codes in the Stripe
+  // Dashboard → Products → Coupons. Tax settings live in .env (STRIPE_AUTOMATIC_TAX).
+  allowPromotionCodes: true,
   social: {
     twitter: "", // e.g. "https://twitter.com/yourhandle"
     github: "", // e.g. "https://github.com/yourrepo"
   },
+};
+
+// Landing-page hero, written for your shoppers.
+export const hero = {
+  badge: "New products added regularly",
+  headline: "Ship faster with",
+  highlight: "premium digital tools",
+  // Defaults to store.description when empty.
+  subheadline: "",
+  bullets: ["Instant delivery", "Lifetime updates", "Source code included"],
 };
 
 // Landing-page stat bar. Only list claims that are true for your store:
@@ -41,6 +54,9 @@ export interface Product {
 
 // ============================================================================
 // YOUR PRODUCTS — Add, remove, or edit products here
+//
+// The products below are SAMPLES that show the format. Replace them with your
+// own, and make sure every feature and claim is true for what you're selling.
 // ============================================================================
 
 export const products: Product[] = [
