@@ -25,10 +25,34 @@ export function resolveBaseUrl(
   return base.replace(/\/+$/, "");
 }
 
+export type TaxBehavior = "exclusive" | "inclusive";
+
+export interface CheckoutOptions {
+  /** Show Stripe's "Add promotion code" field. Codes are created in the Dashboard. */
+  allowPromotionCodes: boolean;
+  /** Stripe Tax. Must be activated (with an origin address) in the Dashboard first. */
+  automaticTax: boolean;
+  /** Whether config prices include tax. Applies to ad-hoc prices only. */
+  taxBehavior: TaxBehavior;
+}
+
+export function checkoutOptionsFromEnv(
+  env: Record<string, string | undefined>,
+  allowPromotionCodes: boolean
+): CheckoutOptions {
+  return {
+    allowPromotionCodes,
+    automaticTax: env.STRIPE_AUTOMATIC_TAX === "true",
+    taxBehavior: env.STRIPE_TAX_BEHAVIOR === "inclusive" ? "inclusive" : "exclusive",
+  };
+}
+
 export function buildLineItem(
-  product: Product
+  product: Product,
+  taxBehavior?: TaxBehavior
 ): Stripe.Checkout.SessionCreateParams.LineItem {
   if (product.stripePriceId) {
+    // Stripe Prices carry their own tax behavior, set in the Dashboard.
     return { price: product.stripePriceId, quantity: 1 };
   }
   return {
@@ -39,8 +63,25 @@ export function buildLineItem(
         description: product.description,
       },
       unit_amount: product.price,
+      ...(taxBehavior ? { tax_behavior: taxBehavior } : {}),
     },
     quantity: 1,
+  };
+}
+
+export function buildCheckoutParams(
+  product: Product,
+  baseUrl: string,
+  opts: CheckoutOptions
+): Stripe.Checkout.SessionCreateParams {
+  return {
+    mode: "payment",
+    line_items: [buildLineItem(product, opts.automaticTax ? opts.taxBehavior : undefined)],
+    success_url: `${baseUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${baseUrl}/products/${product.id}`,
+    metadata: { productId: product.id },
+    allow_promotion_codes: opts.allowPromotionCodes || undefined,
+    ...(opts.automaticTax ? { automatic_tax: { enabled: true } } : {}),
   };
 }
 

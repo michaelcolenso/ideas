@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
-import { getProduct } from "@/lib/config";
-import { buildLineItem, resolveBaseUrl } from "@/lib/commerce";
+import { getProduct, store } from "@/lib/config";
+import {
+  buildCheckoutParams,
+  checkoutOptionsFromEnv,
+  resolveBaseUrl,
+} from "@/lib/commerce";
 
 export async function POST(req: NextRequest) {
   let productId: unknown;
@@ -19,13 +23,10 @@ export async function POST(req: NextRequest) {
   const baseUrl = resolveBaseUrl(process.env.NEXT_PUBLIC_BASE_URL, req.nextUrl.origin);
 
   try {
-    const session = await getStripe().checkout.sessions.create({
-      mode: "payment",
-      line_items: [buildLineItem(product)],
-      success_url: `${baseUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${baseUrl}/products/${product.id}`,
-      metadata: { productId: product.id },
-    });
+    const options = checkoutOptionsFromEnv(process.env, store.allowPromotionCodes);
+    const session = await getStripe().checkout.sessions.create(
+      buildCheckoutParams(product, baseUrl, options)
+    );
 
     return NextResponse.json({ url: session.url });
   } catch (err) {
