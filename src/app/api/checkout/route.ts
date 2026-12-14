@@ -1,46 +1,38 @@
 import { NextRequest, NextResponse } from "next/server";
-import { stripe } from "@/lib/stripe";
-import { getProduct, store } from "@/lib/config";
+import { getStripe } from "@/lib/stripe";
+import { getProduct } from "@/lib/config";
+import { buildLineItem, resolveBaseUrl } from "@/lib/commerce";
 
 export async function POST(req: NextRequest) {
+  let productId: unknown;
   try {
-    const { productId } = await req.json();
-    const product = getProduct(productId);
+    ({ productId } = await req.json());
+  } catch {
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+  }
 
-    if (!product) {
-      return NextResponse.json({ error: "Product not found" }, { status: 404 });
-    }
+  const product = typeof productId === "string" ? getProduct(productId) : undefined;
+  if (!product) {
+    return NextResponse.json({ error: "Product not found" }, { status: 404 });
+  }
 
-    // If a Stripe Price ID is configured, use it; otherwise create an ad-hoc price
-    const lineItem: Record<string, unknown> = product.stripePriceId
-      ? { price: product.stripePriceId, quantity: 1 }
-      : {
-          price_data: {
-            currency: "usd",
-            product_data: {
-              name: product.name,
-              description: product.description,
-            },
-            unit_amount: product.price,
-          },
-          quantity: 1,
-        };
+  const baseUrl = resolveBaseUrl(process.env.NEXT_PUBLIC_BASE_URL, req.nextUrl.origin);
 
-    const session = await stripe.checkout.sessions.create({
+  try {
+    const session = await getStripe().checkout.sessions.create({
       mode: "payment",
-      line_items: [lineItem as any],
-      success_url: `${store.url}/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${store.url}/products/${product.id}`,
-      metadata: {
-        productId: product.id,
-      },
+      line_items: [buildLineItem(product)],
+      success_url: `${baseUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${baseUrl}/products/${product.id}`,
+      metadata: { productId: product.id },
     });
 
     return NextResponse.json({ url: session.url });
-  } catch (err: any) {
+  } catch (err) {
     console.error("Checkout error:", err);
+    // Don't leak Stripe/config details to the browser.
     return NextResponse.json(
-      { error: err.message || "Failed to create checkout session" },
+      { error: "Could not start checkout. Please try again." },
       { status: 500 }
     );
   }

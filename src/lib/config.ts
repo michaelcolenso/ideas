@@ -8,11 +8,21 @@ export const store = {
   description:
     "Curated collection of templates, tools, and resources built by makers who ship.",
   url: process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000",
+  supportEmail: "hello@example.com", // shown in the footer and on the success page
   social: {
     twitter: "", // e.g. "https://twitter.com/yourhandle"
     github: "", // e.g. "https://github.com/yourrepo"
   },
 };
+
+// Landing-page stat bar. Only list claims that are true for your store:
+// don't publish customer counts or guarantees you can't back up.
+export const stats: { value: string; label: string }[] = [
+  { value: "$0", label: "Platform fees" },
+  { value: "Instant", label: "Delivery after checkout" },
+  { value: "100%", label: "Source code included" },
+  { value: "Lifetime", label: "Updates" },
+];
 
 export interface Product {
   id: string;
@@ -24,7 +34,9 @@ export interface Product {
   category: string;
   popular?: boolean;
   stripePriceId?: string; // set after creating in Stripe Dashboard
-  downloadUrl?: string; // URL or path to deliver after purchase
+  // Delivered after purchase (success page + email). Server-side only: set via a
+  // non-NEXT_PUBLIC env var so the link never ships in the client bundle.
+  downloadUrl?: string;
 }
 
 // ============================================================================
@@ -53,6 +65,7 @@ export const products: Product[] = [
     category: "Templates",
     popular: true,
     stripePriceId: process.env.STRIPE_PRICE_STARTER_KIT || "",
+    downloadUrl: process.env.DOWNLOAD_URL_STARTER_KIT || "",
   },
   {
     id: "prompt-library",
@@ -71,6 +84,7 @@ export const products: Product[] = [
     ],
     category: "Resources",
     stripePriceId: process.env.STRIPE_PRICE_PROMPT_LIBRARY || "",
+    downloadUrl: process.env.DOWNLOAD_URL_PROMPT_LIBRARY || "",
   },
   {
     id: "landing-page-templates",
@@ -91,6 +105,7 @@ export const products: Product[] = [
     ],
     category: "Templates",
     stripePriceId: process.env.STRIPE_PRICE_LANDING_PAGES || "",
+    downloadUrl: process.env.DOWNLOAD_URL_LANDING_PAGES || "",
   },
 ];
 
